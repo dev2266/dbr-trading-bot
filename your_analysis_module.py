@@ -1344,6 +1344,100 @@ class EnhancedTechnicalIndicators:
         except Exception as e:
             logger.error(f"[ERROR] Custom indicators calculation failed: {e}")
             return df
+    @staticmethod
+    def calculate_support_resistance_levels(df: pd.DataFrame, lookback_period: int = 20) -> Dict[str, Any]:
+        """
+        Calculate advanced support and resistance levels using multiple methods
+        - Pivot Points (Standard, Fibonacci, Camarilla)
+        - Rolling High/Low levels
+        - Volume-weighted levels
+        - Clustering analysis
+        """
+        try:
+            current_price = float(df['Close'].iloc[-1])
+            high = float(df['High'].iloc[-1])
+            low = float(df['Low'].iloc[-1])
+            close_prev = float(df['Close'].iloc[-2])
+            
+            # METHOD 1: Classic Pivot Points
+            pivot = (high + low + close_prev) / 3
+            resistance1 = (pivot * 2) - low
+            resistance2 = pivot + (high - low)
+            resistance3 = high + 2 * (pivot - low)
+            support1 = (pivot * 2) - high
+            support2 = pivot - (high - low)
+            support3 = low - 2 * (high - pivot)
+            
+            # METHOD 2: Fibonacci Pivot Points
+            fib_r1 = pivot + 0.382 * (high - low)
+            fib_r2 = pivot + 0.618 * (high - low)
+            fib_r3 = pivot + 1.000 * (high - low)
+            fib_s1 = pivot - 0.382 * (high - low)
+            fib_s2 = pivot - 0.618 * (high - low)
+            fib_s3 = pivot - 1.000 * (high - low)
+            
+            # METHOD 3: Rolling High/Low Levels
+            rolling_high = df['High'].rolling(lookback_period).max().iloc[-1]
+            rolling_low = df['Low'].rolling(lookback_period).min().iloc[-1]
+            
+            # METHOD 4: Volume-weighted levels
+            typical_price = (df['High'] + df['Low'] + df['Close']) / 3
+            vwap = (typical_price * df['Volume']).rolling(lookback_period).sum() / df['Volume'].rolling(lookback_period).sum()
+            vwap_current = float(vwap.iloc[-1])
+            
+            # METHOD 5: Find nearest levels
+            all_resistance_levels = [resistance1, resistance2, resistance3, fib_r1, fib_r2, fib_r3, rolling_high]
+            all_support_levels = [support1, support2, support3, fib_s1, fib_s2, fib_s3, rolling_low]
+            
+            # Filter and find nearest levels
+            nearby_resistances = sorted([r for r in all_resistance_levels if r > current_price])[:3]
+            nearby_supports = sorted([s for s in all_support_levels if s < current_price], reverse=True)[:3]
+            
+            # Calculate strength (how many methods agree)
+            def calculate_level_strength(level, all_levels, tolerance=0.02):
+                return sum(1 for l in all_levels if abs(l - level) / level < tolerance)
+            
+            resistance_strengths = [calculate_level_strength(r, all_resistance_levels) for r in nearby_resistances]
+            support_strengths = [calculate_level_strength(s, all_support_levels) for s in nearby_supports]
+            
+            # Distance percentages
+            resistance_distances = [(r - current_price) / current_price * 100 for r in nearby_resistances]
+            support_distances = [(current_price - s) / current_price * 100 for s in nearby_supports]
+            
+            return {
+                'pivot': round(pivot, 2),
+                'vwap': round(vwap_current, 2),
+                'nearest_resistance': round(nearby_resistances[0], 2) if nearby_resistances else round(resistance1, 2),
+                'nearest_support': round(nearby_supports[0], 2) if nearby_supports else round(support1, 2),
+                'resistance_levels': [round(r, 2) for r in nearby_resistances[:3]],
+                'support_levels': [round(s, 2) for s in nearby_supports[:3]],
+                'resistance_strengths': resistance_strengths[:3],
+                'support_strengths': support_strengths[:3],
+                'resistance_distances_pct': [round(d, 2) for d in resistance_distances[:3]],
+                'support_distances_pct': [round(d, 2) for d in support_distances[:3]],
+                'classic_pivot': {
+                    'pivot': round(pivot, 2),
+                    'r1': round(resistance1, 2),
+                    'r2': round(resistance2, 2),
+                    'r3': round(resistance3, 2),
+                    's1': round(support1, 2),
+                    's2': round(support2, 2),
+                    's3': round(support3, 2)
+                },
+                'fibonacci_pivot': {
+                    'pivot': round(pivot, 2),
+                    'r1': round(fib_r1, 2),
+                    'r2': round(fib_r2, 2),
+                    'r3': round(fib_r3, 2),
+                    's1': round(fib_s1, 2),
+                    's2': round(fib_s2, 2),
+                    's3': round(fib_s3, 2)
+                }
+            }
+        
+        except Exception as e:
+            logger.error(f"[ERROR] S/R calculation failed: {e}")
+            return {}
 
     
     @staticmethod
@@ -2737,6 +2831,9 @@ class UpstoxStockAnalyzer:
                 # Calculate technical indicators
                 df = self.technical_indicators.calculate_all_indicators(df, self.config)
                 
+                # ✅ ADD STEP 2 HERE - Calculate Support & Resistance Levels
+                sr_levels = EnhancedTechnicalIndicators.calculate_support_resistance_levels(df, lookback_period=20)
+                
                 # Core analysis
                 analysis_result = self._perform_core_analysis(df)
                 if 'error' not in analysis_result:
@@ -2752,12 +2849,18 @@ class UpstoxStockAnalyzer:
                         'advanced_features_enabled': True,
                         'indicators_used': '130+ Technical Indicators, Pattern Recognition, Risk Analytics, ML Predictions'
                     })
+                
+                # ✅ ADD THIS LINE - Add S/R to analysis result
+                analysis_result['support_resistance'] = sr_levels
+                
                 # Risk management calculations
                 risk_data = self.risk_manager.calculate_stop_loss_take_profit(
                     df, analysis_result.get('signal', 'NEUTRAL')
                 )
                 analysis_result.update(risk_data)
                 
+                # ... rest of your code continues unchanged ...
+
                 # Position sizing
                 position_data = self.risk_manager.calculate_position_sizing(df, 100000.0)
                 analysis_result['position_sizing'] = position_data

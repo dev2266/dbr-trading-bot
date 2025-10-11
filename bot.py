@@ -2163,6 +2163,51 @@ class EnhancedMessageFormatter:
                 lines.append("🛡️ RISK MANAGEMENT")
                 lines.append(f"🔻 Stop Loss: ₹{stop_loss:.2f} (-{stop_loss_pct:.1f}%)")
                 lines.append("")
+            # Support & Resistance Section
+            if 'support_resistance' in analysis_data and analysis_data['support_resistance']:
+                sr = analysis_data['support_resistance']
+                lines.append("📊 **SUPPORT & RESISTANCE LEVELS**")
+                lines.append("")
+                
+                # Current position
+                lines.append(f"📍 **Current Price:** ₹{current_price:.2f}")
+                lines.append(f"⚖️ **Pivot Point:** ₹{sr.get('pivot', 0):.2f}")
+                lines.append(f"📈 **VWAP:** ₹{sr.get('vwap', 0):.2f}")
+                lines.append("")
+                
+                # Resistance Levels
+                lines.append("🔴 **RESISTANCE LEVELS:**")
+                resistance_levels = sr.get('resistance_levels', [])
+                resistance_distances = sr.get('resistance_distances_pct', [])
+                resistance_strengths = sr.get('resistance_strengths', [])
+                
+                for i, (level, dist, strength) in enumerate(zip(resistance_levels, resistance_distances, resistance_strengths), 1):
+                    strength_indicator = "🟢" * strength + "⚪" * (3 - strength)
+                    lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {strength_indicator}")
+                
+                lines.append("")
+                
+                # Support Levels
+                lines.append("🟢 **SUPPORT LEVELS:**")
+                support_levels = sr.get('support_levels', [])
+                support_distances = sr.get('support_distances_pct', [])
+                support_strengths = sr.get('support_strengths', [])
+                
+                for i, (level, dist, strength) in enumerate(zip(support_levels, support_distances, support_strengths), 1):
+                    strength_indicator = "🟢" * strength + "⚪" * (3 - strength)
+                    lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {strength_indicator}")
+                
+                lines.append("")
+                
+                # Key Levels
+                if 'classic_pivot' in sr:
+                    classic = sr['classic_pivot']
+                    lines.append("📌 **CLASSIC PIVOT POINTS:**")
+                    lines.append(f"  R3: ₹{classic['r3']:.2f} | R2: ₹{classic['r2']:.2f} | R1: ₹{classic['r1']:.2f}")
+                    lines.append(f"  PP: ₹{classic['pivot']:.2f}")
+                    lines.append(f"  S1: ₹{classic['s1']:.2f} | S2: ₹{classic['s2']:.2f} | S3: ₹{classic['s3']:.2f}")
+                
+                lines.append("")
 
             # Targets (clean format)
             targets = []
