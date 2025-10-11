@@ -1348,10 +1348,6 @@ class EnhancedTechnicalIndicators:
     def calculate_support_resistance_levels(df: pd.DataFrame, lookback_period: int = 20) -> Dict[str, Any]:
         """
         Calculate advanced support and resistance levels using multiple methods
-        - Pivot Points (Standard, Fibonacci, Camarilla)
-        - Rolling High/Low levels
-        - Volume-weighted levels
-        - Clustering analysis
         """
         try:
             current_price = float(df['Close'].iloc[-1])
@@ -1366,7 +1362,7 @@ class EnhancedTechnicalIndicators:
             resistance3 = high + 2 * (pivot - low)
             support1 = (pivot * 2) - high
             support2 = pivot - (high - low)
-            support3 = low - 2 * (high - pivot)
+            support3 = low - (2 * (high - pivot))
             
             # METHOD 2: Fibonacci Pivot Points
             fib_r1 = pivot + 0.382 * (high - low)
@@ -1393,7 +1389,7 @@ class EnhancedTechnicalIndicators:
             nearby_resistances = sorted([r for r in all_resistance_levels if r > current_price])[:3]
             nearby_supports = sorted([s for s in all_support_levels if s < current_price], reverse=True)[:3]
             
-            # Calculate strength (how many methods agree)
+            # Calculate strength
             def calculate_level_strength(level, all_levels, tolerance=0.02):
                 return sum(1 for l in all_levels if abs(l - level) / level < tolerance)
             
@@ -1404,6 +1400,7 @@ class EnhancedTechnicalIndicators:
             resistance_distances = [(r - current_price) / current_price * 100 for r in nearby_resistances]
             support_distances = [(current_price - s) / current_price * 100 for s in nearby_supports]
             
+            # ✅ COMPLETE RETURN STATEMENT
             return {
                 'pivot': round(pivot, 2),
                 'vwap': round(vwap_current, 2),
@@ -1434,12 +1431,27 @@ class EnhancedTechnicalIndicators:
                     's3': round(fib_s3, 2)
                 }
             }
-        
+            
         except Exception as e:
-            logger.error(f"[ERROR] S/R calculation failed: {e}")
-            return {}
+            print(f"❌ ERROR in calculate_support_resistance_levels: {e}")
+            import traceback
+            traceback.print_exc()
+            # Return default structure instead of empty dict
+            return {
+                'pivot': 0,
+                'vwap': 0,
+                'nearest_resistance': 0,
+                'nearest_support': 0,
+                'resistance_levels': [],
+                'support_levels': [],
+                'resistance_strengths': [],
+                'support_strengths': [],
+                'resistance_distances_pct': [],
+                'support_distances_pct': [],
+                'classic_pivot': {},
+                'fibonacci_pivot': {}
+            }
 
-    
     @staticmethod
     def _calculate_rvi(df: pd.DataFrame) -> pd.DataFrame:
         """Calculate Relative Vigor Index"""
