@@ -3008,8 +3008,8 @@ class UpstoxStockAnalyzer:
             analysis['trend_analysis'] = trend_analysis
             
             # Support/Resistance
-            sr_analysis = self._analyze_support_resistance(df)
-            analysis['support_resistance'] = sr_analysis
+            #sr_analysis = self._analyze_support_resistance(df)
+            #analysis['support_resistance'] = sr_analysis
             
             # Generate final signal and confidence
             signal_data = self._generate_final_signal(df, analysis)
