@@ -2840,20 +2840,30 @@ class UpstoxStockAnalyzer:
                         'symbol': self.ticker
                     }
                 
-                # Calculate technical indicators
+                # Calculate all indicators
                 df = self.technical_indicators.calculate_all_indicators(df, self.config)
-                
-                # ✅ ADD STEP 2 HERE - Calculate Support & Resistance Levels
+
+                # Calculate S/R levels
                 sr_levels = EnhancedTechnicalIndicators.calculate_support_resistance_levels(df, lookback_period=20)
-                # ✅ ADD DEBUG LOGGING
-                print(f"🔍 DEBUG: sr_levels = {sr_levels}")
-                print(f"🔍 DEBUG: sr_levels type = {type(sr_levels)}")
-                print(f"🔍 DEBUG: sr_levels keys = {sr_levels.keys() if isinstance(sr_levels, dict) else 'NOT A DICT'}")
 
+                # ADD DEBUG HERE - Before core analysis
+                print(f"🔍 DEBUG BEFORE CORE ANALYSIS:")
+                print(f"  sr_levels TYPE = {type(sr_levels)}")
+                print(f"  sr_levels VALUE = {sr_levels}")
+                print(f"  sr_levels IS EMPTY? = {not sr_levels if isinstance(sr_levels, dict) else 'NOT A DICT'}")
 
-                # Core analysis
+                # Core analysis (this creates the analysis_result dict)
                 analysis_result = self._perform_core_analysis(df)
+
+                # NOW add S/R to the analysis_result AFTER it's been created
                 if 'error' not in analysis_result:
+                    analysis_result['support_resistance'] = sr_levels
+                    
+                    # ADD MORE DEBUG HERE - After assignment
+                    print(f"🔍 DEBUG AFTER ASSIGNMENT:")
+                    print(f"  analysis_result has support_resistance? = {'support_resistance' in analysis_result}")
+                    print(f"  support_resistance value = {analysis_result.get('support_resistance')}")
+                    
                     analysis_result.update({
                         'strategy': 'ENHANCED_PROFESSIONAL_130_INDICATORS',
                         'entry_reasoning': (
@@ -2866,13 +2876,6 @@ class UpstoxStockAnalyzer:
                         'advanced_features_enabled': True,
                         'indicators_used': '130+ Technical Indicators, Pattern Recognition, Risk Analytics, ML Predictions'
                     })
-                
-                # ✅ ADD THIS LINE - Add S/R to analysis result
-                analysis_result['support_resistance'] = sr_levels
-                
-                # ✅ ADD MORE DEBUG
-                print(f"🔍 DEBUG: analysis_result has support_resistance? {'support_resistance' in analysis_result}")
-                print(f"🔍 DEBUG: support_resistance value = {analysis_result.get('support_resistance')}")
 
                 # Risk management calculations
                 risk_data = self.risk_manager.calculate_stop_loss_take_profit(
