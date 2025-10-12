@@ -4076,6 +4076,7 @@ All trades are virtual. Real trading involves risk.
 
             lines.append("")
             lines.append("⚠️ For educational purposes only. Trade responsibly.")
+            print("DEBUG: support_resistance data =", analysis_data.get('support_resistance'))
             # -----------------------------------------------------------------
             # SUPPORT & RESISTANCE SECTION
             # -----------------------------------------------------------------
