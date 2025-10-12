@@ -4096,6 +4096,68 @@ All trades are virtual. Real trading involves risk.
                     target_price = analysis_data[target_key]
                     target_pct = ((target_price - entry_price) / entry_price * 100) if entry_price else 0
                     lines.append(f"🎯 T{i}: ₹{target_price:.2f} (+{target_pct:.1f}%)")
+            print("DEBUG: support_resistance data =", analysis_data.get('support_resistance'))
+
+            # -----------------------------------------------------------------
+            # SUPPORT & RESISTANCE SECTION
+            # -----------------------------------------------------------------
+            if 'support_resistance' in analysis_data:
+                sr = analysis_data.get('support_resistance', {})
+
+                if not sr:  # If the dict is empty
+                    lines.append("")
+                    lines.append("📊 SUPPORT & RESISTANCE DATA NOT AVAILABLE")
+                    lines.append("")
+                else:
+                    # ✅ Properly indented and executed only if sr has data
+                    lines.append("")
+                    lines.append("📊 SUPPORT & RESISTANCE LEVELS")
+                    lines.append("")
+
+                    current_price = analysis_data.get('current_price', 0)
+                    lines.append(f"📍 Current Price: ₹{current_price:.2f}")
+                    lines.append(f"⚖️ Pivot Point: ₹{sr.get('pivot', 0):.2f}")
+                    lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
+
+                    # Resistance Levels
+                    lines.append("🔴 RESISTANCE LEVELS")
+                    resistance_levels = sr.get('resistance_levels', [])
+                    resistance_distances = sr.get('resistance_distances_pct', [])
+                    resistance_strengths = sr.get('resistance_strengths', [])
+                    for i, (level, dist, strength) in enumerate(zip(resistance_levels,
+                                                                    resistance_distances,
+                                                                    resistance_strengths), 1):
+                        indicator = "🔴" * min(int(strength * 3), 3) + "⚪" * (3 - min(int(strength * 3), 3))
+                        lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {indicator}")
+                    lines.append("")
+
+                    # Support Levels
+                    lines.append("🟢 SUPPORT LEVELS")
+                    support_levels = sr.get('support_levels', [])
+                    support_distances = sr.get('support_distances_pct', [])
+                    support_strengths = sr.get('support_strengths', [])
+                    for i, (level, dist, strength) in enumerate(zip(support_levels,
+                                                                    support_distances,
+                                                                    support_strengths), 1):
+                        indicator = "🟢" * min(int(strength * 3), 3) + "⚪" * (3 - min(int(strength * 3), 3))
+                        lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {indicator}")
+                    lines.append("")
+
+                    # Classic Pivot Points
+                    if 'classic_pivot' in sr:
+                        classic = sr['classic_pivot']
+                        lines.append("📌 CLASSIC PIVOT POINTS")
+                        lines.append(f"  R3: ₹{classic['r3']:.2f} | "
+                                    f"R2: ₹{classic['r2']:.2f} | "
+                                    f"R1: ₹{classic['r1']:.2f}")
+                        lines.append(f"  PP: ₹{classic['pivot']:.2f}")
+                        lines.append(f"  S1: ₹{classic['s1']:.2f} | "
+                                    f"S2: ₹{classic['s2']:.2f} | "
+                                    f"S3: ₹{classic['s3']:.2f}")
+                    lines.append("")
+
+                
+
 
             # Technical summary
             lines.append("")
@@ -4128,69 +4190,8 @@ All trades are virtual. Real trading involves risk.
 
             lines.append("")
             lines.append("⚠️ For educational purposes only. Trade responsibly.")
-            print("DEBUG: support_resistance data =", analysis_data.get('support_resistance'))
-
-            # -----------------------------------------------------------------
-            # SUPPORT & RESISTANCE SECTION
-            # -----------------------------------------------------------------
-            if 'support_resistance' in analysis_data:
-                sr = analysis_data.get('support_resistance', {})
-
-                if not sr:  # If the dict is empty
-                    lines.append("")
-                    lines.append("📊 SUPPORT & RESISTANCE DATA NOT AVAILABLE")
-                    lines.append("")
-                else:
-                    # ✅ Properly indented and executed only if sr has data
-                    lines.append("")
-                    lines.append("📊 SUPPORT & RESISTANCE LEVELS")
-                    lines.append("")
-
-                    current_price = analysis_data.get('current_price', 0)
-                    lines.append(f"📍 Current Price: ₹{current_price:.2f}")
-                    lines.append(f"⚖️ Pivot Point: ₹{sr.get('pivot', 0):.2f}")
-                    lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
-
-                    # Resistance Levels
-                    lines.append("🔴 RESISTANCE LEVELS")
-                    resistance_levels = sr.get('resistance_levels', [])
-                    resistance_distances = sr.get('resistance_distances_pct', [])
-                    resistance_strengths = sr.get('resistance_strengths', [])
-                    for i, (level, dist, strength) in enumerate(zip(resistance_levels,
-                                                                    resistance_distances,
-                                                                    resistance_strengths), 1):
-                        indicator = "🟢" * min(int(strength * 3), 3) + "⚪" * (3 - min(int(strength * 3), 3))
-                        lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {indicator}")
-                    lines.append("")
-
-                    # Support Levels
-                    lines.append("🟢 SUPPORT LEVELS")
-                    support_levels = sr.get('support_levels', [])
-                    support_distances = sr.get('support_distances_pct', [])
-                    support_strengths = sr.get('support_strengths', [])
-                    for i, (level, dist, strength) in enumerate(zip(support_levels,
-                                                                    support_distances,
-                                                                    support_strengths), 1):
-                        indicator = "🟢" * min(int(strength * 3), 3) + "⚪" * (3 - min(int(strength * 3), 3))
-                        lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {indicator}")
-                    lines.append("")
-
-                    # Classic Pivot Points
-                    if 'classic_pivot' in sr:
-                        classic = sr['classic_pivot']
-                        lines.append("📌 CLASSIC PIVOT POINTS")
-                        lines.append(f"  R3: ₹{classic['r3']:.2f} | "
-                                    f"R2: ₹{classic['r2']:.2f} | "
-                                    f"R1: ₹{classic['r1']:.2f}")
-                        lines.append(f"  PP: ₹{classic['pivot']:.2f}")
-                        lines.append(f"  S1: ₹{classic['s1']:.2f} | "
-                                    f"S2: ₹{classic['s2']:.2f} | "
-                                    f"S3: ₹{classic['s3']:.2f}")
-                    lines.append("")
-
             return "\n".join(lines)
-
-
+        
         except Exception as e:
             logger.error(f"[ERROR] Upstox formatting failed: {e}")
             return f"❌ Formatting Error\n\nSymbol: {analysis_data.get('symbol', 'UNKNOWN')}\nSignal: {analysis_data.get('signal', 'NEUTRAL')}\nPrice: ₹{analysis_data.get('current_price', 0):.2f}"
@@ -4233,7 +4234,6 @@ All trades are virtual. Real trading involves risk.
             return await self._enhanced_upstox_fallback_analysis(
                 symbol, interval, live_quote, hist_data
             )
-            
         except Exception as e:
             logger.error(f"[ERROR] Real Upstox analysis failed: {e}")
             return {
