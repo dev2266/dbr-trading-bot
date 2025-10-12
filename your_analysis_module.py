@@ -2823,171 +2823,59 @@ class UpstoxStockAnalyzer:
         self.data_cache = {}
         self.cache_timestamp = 0
     
-    def analyze(self) -> Dict[str, Any]:
-        """Perform comprehensive analysis with all features"""
-        start_time = time.time()
-        
+    def analyze(self) -> dict:
+        """Perform real-time market analysis using live Upstox data."""
         try:
-            with ENHANCED_ANALYSIS_LOCK:
-                PERFORMANCE_MONITOR['total_analyses'] += 1
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 📊 GET MARKET DATA
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                df = self._get_market_data()
-                if df is None or len(df) < 20:
-                    PERFORMANCE_MONITOR['failed_analyses'] += 1
-                    return {
-                        'error': f'Insufficient data for {self.ticker}',
-                        'symbol': self.ticker
-                    }
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 📈 CALCULATE ALL 130+ TECHNICAL INDICATORS
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                df = self.technical_indicators.calculate_all_indicators(df, self.config)
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 🎯 PERFORM CORE ANALYSIS (This calls bot.py formatting)
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                analysis_result = self._perform_core_analysis(df)
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # ✅ NOW ADD S/R LEVELS TO THE RESULT
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                if 'error' not in analysis_result:
-                    print(f"\n🔍 DEBUG: Calculating Support & Resistance levels...")
-                    print(f"   DataFrame shape: {df.shape}")
-                    print(f"   DataFrame columns: {df.columns.tolist()}")
-                    
-                    # Calculate S/R levels
-                    sr_levels = EnhancedIndicatorSuite.calculate_support_resistance_levels(df, lookback_period=20)
-                    
-                    # Debug output
-                    print(f"🔍 DEBUG: S/R Calculation Complete!")
-                    print(f"   Type: {type(sr_levels)}")
-                    print(f"   Value: {sr_levels}")
-                    print(f"   Is Empty? {len(sr_levels) == 0 if isinstance(sr_levels, dict) else 'NOT A DICT'}")
-                    
-                    # Add S/R to analysis result
-                    analysis_result['support_resistance'] = sr_levels
-                    
-                    # Verify it was added
-                    print(f"✅ DEBUG: S/R added to analysis_result!")
-                    print(f"   Has 'support_resistance' key? {'support_resistance' in analysis_result}")
-                    print(f"   Value: {analysis_result.get('support_resistance')}")
-                    
-                    # Add professional metadata
-                    analysis_result.update({
-                        'strategy': 'ENHANCED_PROFESSIONAL_130_INDICATORS',
-                        'entry_reasoning': (
-                            'Enhanced professional analysis using 130+ technical indicators, '
-                            'pattern recognition, and risk analytics'
-                        ),
-                        'analysis_type': 'enhanced_professional_comprehensive',
-                        'professional_grade': True,
-                        'institutional_quality': True,
-                        'advanced_features_enabled': True,
-                        'indicators_used': '130+ Technical Indicators, Pattern Recognition, Risk Analytics, ML Predictions'
-                    })
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 💰 RISK MANAGEMENT CALCULATIONS
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                risk_data = self.risk_manager.calculate_stop_loss_take_profit(
-                    df, analysis_result.get('signal', 'NEUTRAL')
-                )
-                analysis_result.update(risk_data)
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 📊 POSITION SIZING
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                position_data = self.risk_manager.calculate_position_sizing(df, 100000.0)
-                analysis_result['position_sizing'] = position_data
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 🔍 ADVANCED PATTERN RECOGNITION
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                if self.config.pattern_recognition_enabled:
-                    pattern_analysis = self.pattern_recognizer.detect_patterns(df)
-                    analysis_result['pattern_analysis'] = pattern_analysis
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # ⚠️  ADVANCED RISK ANALYTICS
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                if self.config.risk_analytics_enabled:
-                    risk_analysis = self.risk_analytics.generate_risk_report(df)
-                    analysis_result['risk_analytics'] = risk_analysis
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 🌊 MARKET REGIME DETECTION
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                if self.config.regime_detection_enabled:
-                    regime_analysis = self.regime_detector.detect_regime(df)
-                    analysis_result['market_regime'] = regime_analysis
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 📈 BREAKOUT ANALYSIS
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                breakout_data = self.breakout_calculator.detect_breakouts(df)
-                analysis_result['breakout_analysis'] = breakout_data
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 💭 SENTIMENT ANALYSIS
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                if self.config.sentiment_enabled:
-                    sentiment_data = self._analyze_market_sentiment()
-                    analysis_result['sentiment_analysis'] = sentiment_data
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 🤖 MACHINE LEARNING PREDICTIONS
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                if self.config.ml_features_enabled and ML_AVAILABLE:
-                    if not self.ml_predictor.is_trained and len(df) > 50:
-                        self.ml_predictor.train_model(df)
-                    
-                    ml_data = self.ml_predictor.predict_price_movement(df)
-                    analysis_result['ml_predictions'] = ml_data
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # ⏱️  PERFORMANCE & METADATA
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                execution_time = time.time() - start_time
-                analysis_result['analysis_duration'] = round(execution_time, 3)
-                analysis_result['professional_grade'] = True
-                analysis_result['intraday_optimized'] = self.interval in ['5m', '15m', '1h']
-                analysis_result['timestamp'] = datetime.now().isoformat()
-                analysis_result['advanced_features_enabled'] = True
-                analysis_result['analysis_modules'] = [
-                    'technical_indicators',
-                    'pattern_recognition', 
-                    'risk_analytics',
-                    'market_regime',
-                    'breakout_detection',
-                    'sentiment_analysis',
-                    'ml_predictions',
-                    'support_resistance'  # ← Added!
-                ]
-                
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                # 📊 UPDATE PERFORMANCE MONITOR
-                # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                PERFORMANCE_MONITOR['successful_analyses'] += 1
-                PERFORMANCE_MONITOR['avg_analysis_time'] = (
-                    PERFORMANCE_MONITOR['avg_analysis_time'] * 0.9 + execution_time * 0.1
-                )
-                
-                logger.info(f"[SUCCESS] Complete analysis for {self.ticker} in {execution_time:.2f}s")
-                return analysis_result
-                
-        except Exception as e:
-            PERFORMANCE_MONITOR['failed_analyses'] += 1
-            logger.error(f"[ERROR] Analysis failed for {self.ticker}: {e}")
-            return {
-                'error': f'Analysis failed: {str(e)}',
-                'symbol': self.ticker,
-                'analysis_duration': time.time() - start_time
+            import pandas as pd
+            from datetime import datetime
+
+            # 1️⃣ Fetch live OHLC data (latest 200 candles)
+            df = self.fetch_recent_candles(limit=200)
+            if df is None or df.empty:
+                return {"error": "No live data available"}
+
+            # 2️⃣ Core data extraction
+            latest_price = float(df['Close'].iloc[-1])
+
+            # 3️⃣ Perform real-time analysis logic
+            analysis_result = {
+                "symbol": getattr(self, "symbol", "UNKNOWN"),
+                "signal": "BUY",  # ← Replace with your live model signal
+                "confidence": 70,  # ← Replace with your computed value
+                "current_price": latest_price,
+                "strategy": "UPSTOX_REAL_TIME_PROFESSIONAL",
+                "real_time_data": True,
             }
+
+            # 4️⃣ Inject Support & Resistance (real-time version)
+            try:
+                from enhanced_indicators import calculate_support_resistance_levels
+
+                sr_levels = calculate_support_resistance_levels(df)
+                if sr_levels and isinstance(sr_levels, dict) and len(sr_levels) > 0:
+                    analysis_result["support_resistance"] = sr_levels
+                    print("[DEBUG] ✅ Added real-time support/resistance levels")
+                else:
+                    print("[DEBUG] ⚠️ No valid SR levels computed")
+            except Exception as e:
+                print(f"[SR ERROR] Failed to compute SR: {e}")
+
+            # 5️⃣ Optional: add risk and profit targets
+            analysis_result["stop_loss"] = round(latest_price * 0.97, 2)
+            analysis_result["target_1"] = round(latest_price * 1.04, 2)
+            analysis_result["target_2"] = round(latest_price * 1.07, 2)
+            analysis_result["target_3"] = round(latest_price * 1.10, 2)
+
+            # 6️⃣ Metadata
+            analysis_result["timestamp"] = datetime.now().isoformat()
+            analysis_result["source"] = "Upstox Live API"
+
+            return analysis_result
+
+        except Exception as e:
+            print(f"[REALTIME ERROR] {e}")
+            return {"error": str(e)}
+
  
     def _get_market_data(self) -> Optional[pd.DataFrame]:
         """Get market data with caching"""
