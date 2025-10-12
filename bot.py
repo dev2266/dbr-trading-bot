@@ -2105,6 +2105,23 @@ class EnhancedMessageFormatter:
 
     @staticmethod
     def format_analysis_result(analysis_data: Dict, user_preferences: Dict = None) -> str:
+        # Ensure numeric types
+        for key in ["current_price", "take_profit_1", "take_profit_2", "stop_loss"]:
+            if key in analysis_data:
+                try:
+                    analysis_data[key] = float(analysis_data[key])
+                except Exception:
+                    analysis_data[key] = 0.0
+        sr = analysis_data.get("support_resistance", {})
+        for key, val in sr.items():
+            if isinstance(val, (list, tuple)):
+                sr[key] = [float(x) for x in val if isinstance(x, (int, float, str)) and str(x).replace('.', '', 1).isdigit()]
+            elif isinstance(val, (int, float, str)):
+                try:
+                    sr[key] = float(val)
+                except Exception:
+                    pass
+        analysis_data["support_resistance"] = sr
         """Ultra-clean minimalistic professional display"""
         try:
             if 'error' in analysis_data:
@@ -2175,30 +2192,65 @@ class EnhancedMessageFormatter:
                 lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
 
                 
-                # Resistance Levels
+                # Resistance Levels (red bars)
                 lines.append("🔴 RESISTANCE LEVELS")
                 resistancelevels = sr.get('resistance_levels', [])
                 resistancedistances = sr.get('resistance_distances_pct', [])
                 resistancestrengths = sr.get('resistance_strengths', [])
-                
+
                 for i, (level, dist, strength) in enumerate(zip(resistancelevels, resistancedistances, resistancestrengths), 1):
-                    strengthindicator = "🟢" * min(strength, 3) + "⚪" * (3 - min(strength, 3))
+                    try:
+                        s = float(strength)
+                    except Exception:
+                        s = 0.0
+                    # normalize range
+                    if s > 1:
+                        s = min(1.0, s / 3.0 if s <= 3 else s / 5.0)
+                    # Smoothed indicator scaling based on thresholds
+                    if s >= 0.8:
+                        bars = 3
+                    elif s >= 0.5:
+                        bars = 2
+                    elif s > 0:
+                        bars = 1
+                    else:
+                        bars = 0
+
+                    strengthindicator = "🔴" * bars + "⚪" * (3 - bars)
+
                     lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {strengthindicator}")
-                
+
                 lines.append("")
-                
-                # Support Levels  
+
+                # Support Levels (green bars)
                 lines.append("🟢 SUPPORT LEVELS")
                 supportlevels = sr.get('support_levels', [])
                 supportdistances = sr.get('support_distances_pct', [])
                 supportstrengths = sr.get('support_strengths', [])
-                
+
                 for i, (level, dist, strength) in enumerate(zip(supportlevels, supportdistances, supportstrengths), 1):
-                    strengthindicator = "🟢" * min(strength, 3) + "⚪" * (3 - min(strength, 3))
+                    try:
+                        s = float(strength)
+                    except Exception:
+                        s = 0.0
+                    if s > 1:
+                        s = min(1.0, s / 3.0 if s <= 3 else s / 5.0)
+                    # Smoothed indicator scaling based on thresholds
+                    if s >= 0.8:
+                        bars = 3
+                    elif s >= 0.5:
+                        bars = 2
+                    elif s > 0:
+                        bars = 1
+                    else:
+                        bars = 0
+
+                    strengthindicator = "🟢" * bars + "⚪" * (3 - bars)
+
                     lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {strengthindicator}")
-                
+
                 lines.append("")
-                
+
                 # Classic Pivot Points
                 if 'classic_pivot' in sr:
                     classic = sr['classic_pivot']
@@ -4077,58 +4129,67 @@ All trades are virtual. Real trading involves risk.
             lines.append("")
             lines.append("⚠️ For educational purposes only. Trade responsibly.")
             print("DEBUG: support_resistance data =", analysis_data.get('support_resistance'))
+
             # -----------------------------------------------------------------
             # SUPPORT & RESISTANCE SECTION
             # -----------------------------------------------------------------
-            if 'support_resistance' in analysis_data and analysis_data['support_resistance']:
-                sr = analysis_data['support_resistance']
-                lines.append("")
-                lines.append("📊 SUPPORT & RESISTANCE LEVELS")
-                lines.append("")
+            if 'support_resistance' in analysis_data:
+                sr = analysis_data.get('support_resistance', {})
 
-                current_price = analysis_data.get('current_price', 0)
-                lines.append(f"📍 Current Price: ₹{current_price:.2f}")
-                lines.append(f"⚖️ Pivot Point: ₹{sr.get('pivot', 0):.2f}")
-                lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
+                if not sr:  # If the dict is empty
+                    lines.append("")
+                    lines.append("📊 SUPPORT & RESISTANCE DATA NOT AVAILABLE")
+                    lines.append("")
+                else:
+                    # ✅ Properly indented and executed only if sr has data
+                    lines.append("")
+                    lines.append("📊 SUPPORT & RESISTANCE LEVELS")
+                    lines.append("")
 
-                # Resistance Levels
-                lines.append("🔴 RESISTANCE LEVELS")
-                resistance_levels = sr.get('resistance_levels', [])
-                resistance_distances = sr.get('resistance_distances_pct', [])
-                resistance_strengths = sr.get('resistance_strengths', [])
-                for i, (level, dist, strength) in enumerate(zip(resistance_levels,
-                                                                resistance_distances,
-                                                                resistance_strengths), 1):
-                    indicator = "🟢" * min(strength, 3) + "⚪" * (3 - min(strength, 3))
-                    lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {indicator}")
-                lines.append("")
+                    current_price = analysis_data.get('current_price', 0)
+                    lines.append(f"📍 Current Price: ₹{current_price:.2f}")
+                    lines.append(f"⚖️ Pivot Point: ₹{sr.get('pivot', 0):.2f}")
+                    lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
 
-                # Support Levels
-                lines.append("🟢 SUPPORT LEVELS")
-                support_levels = sr.get('support_levels', [])
-                support_distances = sr.get('support_distances_pct', [])
-                support_strengths = sr.get('support_strengths', [])
-                for i, (level, dist, strength) in enumerate(zip(support_levels,
-                                                                support_distances,
-                                                                support_strengths), 1):
-                    indicator = "🟢" * min(strength, 3) + "⚪" * (3 - min(strength, 3))
-                    lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {indicator}")
-                lines.append("")
+                    # Resistance Levels
+                    lines.append("🔴 RESISTANCE LEVELS")
+                    resistance_levels = sr.get('resistance_levels', [])
+                    resistance_distances = sr.get('resistance_distances_pct', [])
+                    resistance_strengths = sr.get('resistance_strengths', [])
+                    for i, (level, dist, strength) in enumerate(zip(resistance_levels,
+                                                                    resistance_distances,
+                                                                    resistance_strengths), 1):
+                        indicator = "🟢" * min(int(strength * 3), 3) + "⚪" * (3 - min(int(strength * 3), 3))
+                        lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {indicator}")
+                    lines.append("")
 
-                # Classic Pivot Points
-                if 'classic_pivot' in sr:
-                    classic = sr['classic_pivot']
-                    lines.append("📌 CLASSIC PIVOT POINTS")
-                    lines.append(f"  R3: ₹{classic['r3']:.2f} | "
-                                 f"R2: ₹{classic['r2']:.2f} | "
-                                 f"R1: ₹{classic['r1']:.2f}")
-                    lines.append(f"  PP: ₹{classic['pivot']:.2f}")
-                    lines.append(f"  S1: ₹{classic['s1']:.2f} | "
-                                 f"S2: ₹{classic['s2']:.2f} | "
-                                 f"S3: ₹{classic['s3']:.2f}")
-                lines.append("")
+                    # Support Levels
+                    lines.append("🟢 SUPPORT LEVELS")
+                    support_levels = sr.get('support_levels', [])
+                    support_distances = sr.get('support_distances_pct', [])
+                    support_strengths = sr.get('support_strengths', [])
+                    for i, (level, dist, strength) in enumerate(zip(support_levels,
+                                                                    support_distances,
+                                                                    support_strengths), 1):
+                        indicator = "🟢" * min(int(strength * 3), 3) + "⚪" * (3 - min(int(strength * 3), 3))
+                        lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {indicator}")
+                    lines.append("")
+
+                    # Classic Pivot Points
+                    if 'classic_pivot' in sr:
+                        classic = sr['classic_pivot']
+                        lines.append("📌 CLASSIC PIVOT POINTS")
+                        lines.append(f"  R3: ₹{classic['r3']:.2f} | "
+                                    f"R2: ₹{classic['r2']:.2f} | "
+                                    f"R1: ₹{classic['r1']:.2f}")
+                        lines.append(f"  PP: ₹{classic['pivot']:.2f}")
+                        lines.append(f"  S1: ₹{classic['s1']:.2f} | "
+                                    f"S2: ₹{classic['s2']:.2f} | "
+                                    f"S3: ₹{classic['s3']:.2f}")
+                    lines.append("")
 
             return "\n".join(lines)
+
 
         except Exception as e:
             logger.error(f"[ERROR] Upstox formatting failed: {e}")
@@ -7363,5 +7424,56 @@ def create_streamlit_app():
             st.info("Cache cleaned!")
 
 # Main Streamlit app execution
+import streamlit as st
+import asyncio
+from pprint import pformat
+
+def create_streamlit_app():
+    st.set_page_config(page_title="📊 Stock Analyzer", layout="wide")
+    st.title("📊 Professional Stock Analysis Bot")
+    st.caption("⚙️ Powered by Upstox Analyzer + AI-driven Insights")
+
+    st.divider()
+
+    # Sidebar for user input
+    st.sidebar.header("⚙️ Settings")
+    test_symbol = st.sidebar.text_input("Enter Symbol", "TCS.NS")
+    test_interval = st.sidebar.selectbox("Select Interval", ["1h", "1d", "15m", "5m"])
+    run_button = st.sidebar.button("🚀 Run Analysis")
+
+    if run_button:
+        try:
+            from your_analysis_module import UpstoxStockAnalyzer
+            analyzer = UpstoxStockAnalyzer(ticker=test_symbol, interval=test_interval)
+
+            with st.spinner(f"🔍 Running analysis for {test_symbol} ({test_interval})..."):
+                result = analyzer.analyze()
+
+                if asyncio.iscoroutine(result):
+                    result = asyncio.get_event_loop().run_until_complete(result)
+
+            st.success("✅ Analysis Complete!")
+
+            # Show raw dictionary result (expandable)
+            with st.expander("🔬 Raw Analysis Data"):
+                st.code(pformat(result), language="python")
+
+            # Show formatted result
+            try:
+                from bot import EnhancedMessageFormatter
+                formatted_output = EnhancedMessageFormatter.format_analysis_result(result)
+                st.markdown(f"```\n{formatted_output}\n```")
+            except Exception as e:
+                st.error(f"⚠️ Could not format output automatically: {e}")
+
+        except ImportError as e:
+            st.error(f"❌ Could not import analyzer: {e}")
+            st.info("Please make sure `your_analysis_module.py` is in the same directory.")
+        except Exception as e:
+            import traceback
+            st.error(f"🔥 Unhandled exception: {e}")
+            st.text(traceback.format_exc())
+
+
 if __name__ == "__main__":
     create_streamlit_app()
