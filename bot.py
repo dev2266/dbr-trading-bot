@@ -3972,43 +3972,50 @@ All trades are virtual. Real trading involves risk.
                 target_1 = current_price + (atr * 2.0)
                 target_2 = current_price + (atr * 3.5)
                 target_3 = current_price + (atr * 5.0)
-            
-            return {
-                'symbol': symbol,
-                'signal': signal,
-                'confidence': confidence,
-                'current_price': current_price,
-                'entry_price': round(entry_price, 2),
-                'stop_loss': round(stop_loss, 2),
-                'target_1': round(target_1, 2),
-                'target_2': round(target_2, 2),
-                'target_3': round(target_3, 2),
-                'strategy': strategy,
-                'entry_reasoning': f'Professional Upstox real-time analysis: {", ".join(confidence_factors[:3])}',
-                'interval': interval,
-                'data_points': len(hist_data),
-                'analysis_type': 'upstox_professional_realtime',
-                
-                # Upstox-specific data
-                'live_quote': live_quote,
-                'upstox_data': True,
-                'real_time_confirmed': True,
-                'market_data_quality': 'INSTITUTIONAL',
-                
-                # Technical summary
-                'technical_summary': {
-                    'signal_points': signal_points,
-                    'rsi': round(rsi, 2),
-                    'macd_signal': 'BULLISH' if macd_line > macd_signal else 'BEARISH',
-                    'volume_strength': 'HIGH' if volume_ratio > 1.5 else 'NORMAL',
-                    'atr': round(atr, 2),
-                    'daily_change': f"{price_change_percent:+.2f}%"
-                }
-            }
-            
-        except Exception as e:
-            logger.error(f"[ERROR] Upstox data analysis failed: {e}")
-            return {'error': f'Upstox analysis failed: {str(e)}', 'symbol': symbol}
+
+            # --- 📊 SUPPORT & RESISTANCE LEVELS (Upstox live data) ---
+            try:
+                from enhanced_indicators import calculate_support_resistance_levels
+                sr_levels = calculate_support_resistance_levels(hist_data)
+                if sr_levels and isinstance(sr_levels, dict) and len(sr_levels) > 0:
+                    print(f"[DEBUG] ✅ Injected SR levels into Upstox analysis: {list(sr_levels.keys())}")
+                    # ✅ attach it to the result
+                    analysis_result = {
+                        'symbol': symbol,
+                        'signal': signal,
+                        'confidence': confidence,
+                        'current_price': current_price,
+                        'entry_price': round(entry_price, 2),
+                        'stop_loss': round(stop_loss, 2),
+                        'target_1': round(target_1, 2),
+                        'target_2': round(target_2, 2),
+                        'target_3': round(target_3, 2),
+                        'strategy': strategy,
+                        'entry_reasoning': f'Professional Upstox real-time analysis: {", ".join(confidence_factors[:3])}',
+                        'interval': interval,
+                        'data_points': len(hist_data),
+                        'analysis_type': 'upstox_professional_realtime',
+                        'support_resistance': sr_levels,  # ✅ Added here
+                        'live_quote': live_quote,
+                        'upstox_data': True,
+                        'real_time_confirmed': True,
+                        'market_data_quality': 'INSTITUTIONAL',
+                        'technical_summary': {
+                            'signal_points': signal_points,
+                            'rsi': round(rsi, 2),
+                            'macd_signal': 'BULLISH' if macd_line > macd_signal else 'BEARISH',
+                            'volume_strength': 'HIGH' if volume_ratio > 1.5 else 'NORMAL',
+                            'atr': round(atr, 2),
+                            'daily_change': f"{price_change_percent:+.2f}%"
+                        }
+                    }
+                else:
+                    print("[DEBUG] ⚠️ SR levels not generated for Upstox analysis")
+            except Exception as e:
+                print(f"[SR ERROR] Failed to compute S/R for Upstox data: {e}")
+
+            return analysis_result
+
     def format_upstox_analysis_result(self, analysis_data: Dict) -> str:
         """Format analysis result with Upstox branding"""
         try:
