@@ -2844,7 +2844,7 @@ class UpstoxStockAnalyzer:
                 df = self.technical_indicators.calculate_all_indicators(df, self.config)
 
                 # Calculate S/R levels
-                sr_levels = EnhancedTechnicalIndicators.calculate_support_resistance_levels(df, lookback_period=20)
+                sr_levels = EnhancedIndicatorSuite.calculate_support_resistance_levels(df, lookback_period=20)
 
                 # ADD DEBUG HERE - Before core analysis
                 print(f"🔍 DEBUG BEFORE CORE ANALYSIS:")
