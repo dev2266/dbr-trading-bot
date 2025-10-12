@@ -4076,6 +4076,56 @@ All trades are virtual. Real trading involves risk.
 
             lines.append("")
             lines.append("⚠️ For educational purposes only. Trade responsibly.")
+            # -----------------------------------------------------------------
+            # SUPPORT & RESISTANCE SECTION
+            # -----------------------------------------------------------------
+            if 'support_resistance' in analysis_data and analysis_data['support_resistance']:
+                sr = analysis_data['support_resistance']
+                lines.append("")
+                lines.append("📊 SUPPORT & RESISTANCE LEVELS")
+                lines.append("")
+
+                current_price = analysis_data.get('current_price', 0)
+                lines.append(f"📍 Current Price: ₹{current_price:.2f}")
+                lines.append(f"⚖️ Pivot Point: ₹{sr.get('pivot', 0):.2f}")
+                lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
+
+                # Resistance Levels
+                lines.append("🔴 RESISTANCE LEVELS")
+                resistance_levels = sr.get('resistance_levels', [])
+                resistance_distances = sr.get('resistance_distances_pct', [])
+                resistance_strengths = sr.get('resistance_strengths', [])
+                for i, (level, dist, strength) in enumerate(zip(resistance_levels,
+                                                                resistance_distances,
+                                                                resistance_strengths), 1):
+                    indicator = "🟢" * min(strength, 3) + "⚪" * (3 - min(strength, 3))
+                    lines.append(f"  R{i}: ₹{level:.2f} (+{dist:.2f}%) {indicator}")
+                lines.append("")
+
+                # Support Levels
+                lines.append("🟢 SUPPORT LEVELS")
+                support_levels = sr.get('support_levels', [])
+                support_distances = sr.get('support_distances_pct', [])
+                support_strengths = sr.get('support_strengths', [])
+                for i, (level, dist, strength) in enumerate(zip(support_levels,
+                                                                support_distances,
+                                                                support_strengths), 1):
+                    indicator = "🟢" * min(strength, 3) + "⚪" * (3 - min(strength, 3))
+                    lines.append(f"  S{i}: ₹{level:.2f} (-{dist:.2f}%) {indicator}")
+                lines.append("")
+
+                # Classic Pivot Points
+                if 'classic_pivot' in sr:
+                    classic = sr['classic_pivot']
+                    lines.append("📌 CLASSIC PIVOT POINTS")
+                    lines.append(f"  R3: ₹{classic['r3']:.2f} | "
+                                 f"R2: ₹{classic['r2']:.2f} | "
+                                 f"R1: ₹{classic['r1']:.2f}")
+                    lines.append(f"  PP: ₹{classic['pivot']:.2f}")
+                    lines.append(f"  S1: ₹{classic['s1']:.2f} | "
+                                 f"S2: ₹{classic['s2']:.2f} | "
+                                 f"S3: ₹{classic['s3']:.2f}")
+                lines.append("")
 
             return "\n".join(lines)
 
