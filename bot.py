@@ -2164,16 +2164,16 @@ class EnhancedMessageFormatter:
                 lines.append(f"🔻 Stop Loss: ₹{stop_loss:.2f} (-{stop_loss_pct:.1f}%)")
                 lines.append("")
             # Support & Resistance Section
-            if 'support_resistance' in analysisdata and analysisdata['support_resistance']:
-                sr = analysisdata['support_resistance']
+            if 'support_resistance' in analysis_data and analysis_data['support_resistance']:
+                sr = analysis_data['support_resistance']
                 lines.append("📊 SUPPORT & RESISTANCE LEVELS")
                 lines.append("")
                 
-                # Current position
-                lines.append(f"📍 Current Price: ₹{currentprice:.2f}")
+                current_price = analysis_data.get('current_price', 0)
+                lines.append(f"📍 Current Price: ₹{current_price:.2f}")
                 lines.append(f"⚖️ Pivot Point: ₹{sr.get('pivot', 0):.2f}")
                 lines.append(f"📈 VWAP: ₹{sr.get('vwap', 0):.2f}")
-                lines.append("")
+
                 
                 # Resistance Levels
                 lines.append("🔴 RESISTANCE LEVELS")
