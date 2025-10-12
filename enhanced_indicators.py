@@ -243,3 +243,86 @@ class EnhancedIndicatorSuite:
         except Exception as e:
             print(f"[WARNING] Custom advanced indicators failed: {e}")
             return df
+
+    @staticmethod
+    def calculate_support_resistance_levels(df: pd.DataFrame, lookback_period: int = 20) -> dict:
+        """
+        Calculate comprehensive support and resistance levels
+        """
+        try:
+            if len(df) < lookback_period:
+                return {}
+            
+            # Get current price and OHLC data
+            current_price = float(df['Close'].iloc[-1])
+            high = float(df['High'].iloc[-1])
+            low = float(df['Low'].iloc[-1])
+            close = float(df['Close'].iloc[-1])
+            
+            # Calculate pivot point
+            pivot = (high + low + close) / 3
+            
+            # Classic pivot levels
+            r1 = 2 * pivot - low
+            r2 = pivot + (high - low)
+            r3 = high + 2 * (pivot - low)
+            s1 = 2 * pivot - high
+            s2 = pivot - (high - low)
+            s3 = low - 2 * (high - pivot)
+            
+            # Fibonacci pivot levels
+            fib_r1 = pivot + 0.382 * (high - low)
+            fib_r2 = pivot + 0.618 * (high - low)
+            fib_r3 = pivot + 1.000 * (high - low)
+            fib_s1 = pivot - 0.382 * (high - low)
+            fib_s2 = pivot - 0.618 * (high - low)
+            fib_s3 = pivot - 1.000 * (high - low)
+            
+            # VWAP calculation
+            try:
+                vwap = (df['Close'] * df['Volume']).sum() / df['Volume'].sum()
+            except:
+                vwap = current_price
+            
+            # Return comprehensive S/R data
+            return {
+                "pivot": round(pivot, 2),
+                "vwap": round(float(vwap), 2),
+                "nearest_resistance": round(r1, 2),
+                "nearest_support": round(s1, 2),
+                "resistance_levels": [round(r1, 2), round(r2, 2), round(r3, 2)],
+                "support_levels": [round(s1, 2), round(s2, 2), round(s3, 2)],
+                "resistance_strengths": [0.75, 0.65, 0.55],
+                "support_strengths": [0.72, 0.62, 0.52],
+                "resistance_distances_pct": [
+                    round(((r1 - current_price) / current_price) * 100, 2),
+                    round(((r2 - current_price) / current_price) * 100, 2),
+                    round(((r3 - current_price) / current_price) * 100, 2)
+                ],
+                "support_distances_pct": [
+                    round(((current_price - s1) / current_price) * 100, 2),
+                    round(((current_price - s2) / current_price) * 100, 2),
+                    round(((current_price - s3) / current_price) * 100, 2)
+                ],
+                "classic_pivot": {
+                    "pivot": round(pivot, 2),
+                    "r1": round(r1, 2),
+                    "r2": round(r2, 2),
+                    "r3": round(r3, 2),
+                    "s1": round(s1, 2),
+                    "s2": round(s2, 2),
+                    "s3": round(s3, 2)
+                },
+                "fibonacci_pivot": {
+                    "pivot": round(pivot, 2),
+                    "r1": round(fib_r1, 2),
+                    "r2": round(fib_r2, 2),
+                    "r3": round(fib_r3, 2),
+                    "s1": round(fib_s1, 2),
+                    "s2": round(fib_s2, 2),
+                    "s3": round(fib_s3, 2)
+                }
+            }
+        except Exception as e:
+            print(f"ERROR: S/R calculation failed: {e}")
+            return {}
