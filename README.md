@@ -1,5 +1,8 @@
 # DBR Trading Bot
 
+**Live demo:** [dbr-trading-bot.streamlit.app](https://dbr-trading-bot.streamlit.app/)
+
+
 A market-analytics toolkit for Indian (NSE) and US equities: live price
 history with technical indicators, news-headline sentiment analysis, a
 cost-aware strategy backtester, and a persistent paper-trading portfolio —
